@@ -158,7 +158,7 @@ sec:[
  {q:"Passive of: <em>The dog chased the cat.</em>",o:["The cat was chased by the dog.","The dog was chasing the cat.","The cat chased the dog away.","The dog has chased the cat."],a:0,w:"The thing chased goes first: was … by."}]};
 
 /* ============ DECEMBER SEASON CONTENT ============ */
-const SEASON={name:"December Season",prepDay:"2026-12-06",start:"2026-12-01",end:"2027-01-03",holFrom:"2026-12-19",holTo:"2027-01-03",finalFrom:"2026-12-29",CARD_PTS:300};
+const PAPER_DAYS=["2026-12-20"];const SEASON={name:"December Season",prepDay:"2026-12-06",start:"2026-12-01",end:"2026-12-24",travel:"2026-12-09",campFrom:"2026-12-10",campTo:"2026-12-16",holFrom:"2026-12-17",holTo:"2026-12-24",finalFrom:"2026-12-23",cardDay:"2026-12-25",CARD_PTS:300};
 
 /* ---------- Reading: used in order, one per reading match ---------- */
 const READS=[
@@ -342,9 +342,51 @@ async function shareText(text,tag){
 }
 
 /* ============ ENGINE ============ */
+const TPQ=[
+ {q:"<em>The boy <u>was jumping</u>.</em> This is…",o:["an action in the past","an action in progress in the past","an action in progress in the present","an action in the future"],a:1,w:"was/were + -ing = in progress in the PAST."},
+ {q:"<em>The boy <u>is jumping</u>.</em> This is…",o:["an action in progress in the present","an action in the past","an action in progress in the past","a finished action"],a:0,w:"is/am/are + -ing = in progress NOW."},
+ {q:"<em>The boy <u>jumped</u>.</em> This is…",o:["an action in progress in the past","an action in progress in the present","an action in the past","an action in the future"],a:2,w:"-ed on its own = simple past, finished."},
+ {q:"Which sentence shows an action <b>in progress in the past</b>?",o:["Arthur kicks the ball.","Arthur kicked the ball.","Arthur was kicking the ball.","Arthur is kicking the ball."],a:2,w:"was + -ing."},
+ {q:"Which sentence shows an action <b>in progress in the present</b>?",o:["Peggy is knitting a scarf.","Peggy knitted a scarf.","Peggy was knitting a scarf.","Peggy will knit a scarf."],a:0,w:"is + -ing."},
+ {q:"<em>As the ball flew past the keeper, <u>he</u> dived.</em> Which noun phrase does <b>he</b> refer to?",o:["the ball","the keeper","As the ball flew past the keeper","flew past"],a:1,w:"Circle ONLY the noun phrase: 'the keeper'. Not the whole clause."},
+ {q:"<em>When the storm hit the stadium, <u>it</u> lost power.</em> What does <b>it</b> refer to?",o:["the storm","When the storm hit","the stadium","lost power"],a:2,w:"Which one lost power? The stadium. Just the noun phrase."},
+ {q:"<em>The players cleaned their boots because <u>theirs</u> were muddy.</em> Whose boots does <b>theirs</b> mean?",o:["the boots'","the players'","the mud's","nobody's"],a:1,w:"theirs = belonging to the players. A possessive pronoun points to the OWNER."},
+ {q:"<em>Emre lent Ronnie a shirt, because <u>his</u> was torn.</em> Whose shirt was torn?",o:["Emre's","the shirt's","Ronnie's","nobody's"],a:2,w:"Emre lent one BECAUSE Ronnie's was torn."},
+ {q:"In which sentence is <b>kick</b> a noun?",o:["Kick the ball now!","They kick it hard.","That was a brilliant kick.","I kick with my left."],a:2,w:"After 'a brilliant' → it's a thing → noun."}];
+const WFQ=[
+ {q:"Which suffix makes an adjective from <b>hero</b>? <em>Her ___ actions saved lives.</em>",o:["heroing","heroic","heroly","heroness"],a:1,w:"-ic makes adjectives: hero → heroic, poet → poetic."},
+ {q:"Which suffix can go on <b>person, season, magic</b> to make new words?",o:["-s","-al","-ing","-ness"],a:1,w:"personal, seasonal, magical. Adding -s only makes plurals, not new words."},
+ {q:"Which suffix can go on <b>icon, poet, angel</b>?",o:["-ic","-s","-ful","-ly"],a:0,w:"iconic, poetic, angelic."},
+ {q:"Which noun is formed from the verb <b>survive</b>?",o:["surviving","survived","survival","survively"],a:2,w:"-al makes a noun here: survive → survival (like arrive → arrival)."},
+ {q:"Turn the noun <b>caution</b> into an adjective.",o:["cautiony","cautious","cautionful","cautioned"],a:1,w:"-ious/-ous: caution → cautious, ambition → ambitious."},
+ {q:"Plural of <b>volcano</b> in SATs spelling:",o:["volcanos","volcanoes","volcanies","volcano's"],a:1,w:"Many -o words take -es: volcanoes, potatoes, tomatoes, heroes."},
+ {q:"Plural of <b>colony</b>:",o:["colonys","colonyes","colonies","colony's"],a:2,w:"Consonant + y → -ies."},
+ {q:"Which word takes <b>-es</b> in the plural?",o:["animal","scientist","bush","creature"],a:2,w:"Words ending s, ss, sh, ch, x, z → -es: bushes, grasses, successes."},
+ {q:"Which pair are <b>synonyms</b>?",o:["ascend · rise","purpose · fellow","suggested · rise","ascend · purpose"],a:0,w:"Both mean go up."},
+ {q:"Which is <b>present progressive</b>? <em>The footballer ___ the ball into the goal.</em>",o:["kicked","is kicking","was kicking","had kicked"],a:1,w:"present progressive = am/is/are + -ing."},
+ {q:"Which is the <b>past perfect</b> of <em>The baker used a whole bag of flour</em>?",o:["The baker uses a whole bag of flour.","The baker was using a whole bag of flour.","The baker had used a whole bag of flour.","The baker has used a whole bag of flour."],a:2,w:"Past perfect = had + past participle."},
+ {q:"<em>There was a lot of <u>anger</u>.</em> What type of noun is <b>anger</b>?",o:["concrete noun","abstract noun","collective noun","proper noun"],a:1,w:"You can't touch it: a feeling or idea = abstract."},
+ {q:"Which is the <b>subject</b>? <em>The star was observed through the telescope.</em>",o:["The star","the telescope","was observed","through"],a:0,w:"The subject comes before the verb and is what the sentence is about: The star."},
+ {q:"Which is the <b>subject</b>? <em>The astronomer noted down his findings.</em>",o:["his findings","noted down","The astronomer","his"],a:2,w:"Who did the noting? The astronomer."},
+ {q:"Which words are <b>both</b> modal verbs? <em>They might come, but only if we can find food.</em>",o:["might · can","come · find","might · only","if · can"],a:0,w:"Find ALL the modals: might AND can."},
+ {q:"Which is the <b>expanded noun phrase</b>? <em>My next-door neighbour's cat is called Tiddles.</em>",o:["is called","My next-door neighbour's cat","Tiddles","called Tiddles"],a:1,w:"The noun (cat) plus all the words that add detail to it."},
+ {q:"Which phrase needs a <b>hyphen</b>?",o:["a yellow flower","a winning goal","a bad tempered dog","a low ceiling"],a:2,w:"bad-tempered joins two words into one description. Also half-baked, close-up."},
+ {q:"<em>Although we are siblings, we don't look alike.</em> The part <u>Although we are siblings</u> is a…",o:["main clause","subordinate clause","relative clause","noun phrase"],a:1,w:"It starts with 'Although' and can't stand alone, so it's a subordinate clause."},
+ {q:"Complete with a word from <b>magnet</b>: <em>____ is the invisible force that attracts some materials.</em>",o:["Magnetic","Magnetism","Magnets","Magnetise"],a:1,w:"The name of a force or idea is a noun: -ism (magnetism, heroism)."},
+ {q:"Complete with a word from <b>responsible</b>: <em>It was ____ to leave the gate open.</em>",o:["responsibility","responsibly","irresponsible","unresponsible"],a:2,w:"Leaving the gate open was NOT responsible → ir + responsible = irresponsible."},
+ {q:"Complete with a word from <b>responsible</b>: <em>She behaved ____ and followed every rule.</em>",o:["responsible","responsibly","responsibility","irresponsibly"],a:1,w:"HOW did she behave? That needs an adverb: -ly → responsibly."},
+ {q:"Complete with a word from <b>possible</b>: <em>Climbing that wall is ____ – it's far too high.</em>",o:["possibly","possibility","impossible","unpossible"],a:2,w:"Opposite of possible = im + possible. im- before p/m: impossible, immature."},
+ {q:"Complete with a word from <b>danger</b>: <em>The ship sailed into ____ waters full of ice.</em>",o:["danger","dangerous","dangerously","endanger"],a:1,w:"Describing the waters needs an adjective: -ous → dangerous."},
+ {q:"Complete with a word from <b>hero</b>: <em>Everyone praised the firefighter's ____.</em>",o:["heroic","heroes","heroism","heroically"],a:2,w:"After 's we need a noun (a thing he had): heroism."},
+ {q:"Complete with a word from <b>legal</b>: <em>Parking on the zig-zag lines is ____.</em>",o:["illegal","unlegal","legally","legality"],a:0,w:"il- before l: illegal, illogical. ir- before r: irregular."},
+ {q:"Complete with a word from <b>calm</b>: <em>The captain spoke ____ to the frightened passengers.</em>",o:["calm","calmness","calmly","calming"],a:2,w:"HOW did he speak? Adverb with -ly: calmly."},
+ {q:"In <em>the <b>ominous</b> iceberg loomed ahead</em>, <b>ominous</b> means…",o:["shining and beautiful","giving a feeling something bad will happen","very cold and wet","moving very fast"],a:1,w:"Ominous = threatening; you feel danger is coming."},
+ {q:"<em>The survivors were <b>winched</b> onto the helicopter.</em> <b>Winched</b> means…",o:["pulled up with a rope and machine","pushed off a ledge","carried in someone's arms","called by name"],a:0,w:"A winch is a machine that winds a rope to lift things."}];
+BANK.wf=WFQ;RULE.wf="<b>Word building & terms:</b> -ic/-al/-ous make adjectives (heroic, magical, cautious) · -al/-ion make nouns (survival) · -o/-s/-sh/-ch → -es plurals · subject = who/what does the verb · past perfect = had + -ed · abstract noun = an idea or feeling · -ism/-ity/-ness make nouns (magnetism, responsibility) · -ly makes adverbs (HOW? responsibly) · opposites: un- / im- (before p, m) / il- (before l) / ir- (before r).";
+BANK.tp=TPQ;RULE.tp="<b>Tenses & pronouns:</b> was/were + -ing = in progress in the PAST · is/are + -ing = in progress NOW · -ed alone = finished past. A pronoun (he, it, theirs) points back to ONE noun phrase: circle just that, not the whole clause.";
 RULE.punc="<b>Punctuation & formal writing:</b> semi-colons separate long list items · a colon comes after a full clause · brackets/dashes add extra info · plural possessive: players' / children's · formal: If I were…, Yours sincerely.";
 BANK.punc=PUNC;
-const NAMES2={det:"Determiners",mod:"Modal verbs",mc:"Main clause",sec:"Mixed",punc:"Punctuation"};
+const NAMES2={det:"Determiners",mod:"Modal verbs",mc:"Main clause",sec:"Mixed",punc:"Punctuation",tp:"Tenses & pronouns",wf:"Word building & terms"};
 const KEY="ya_dec26",LIVE="ya_dec26_live",GK="ya_gw_v1",AK="ya_aw_v1";
 function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -359,16 +401,24 @@ function saveAll(){sv(KEY,ST);sv(GK,G);sv(AK,A);}
 const dayN=d=>Math.round((new Date(d+"T12:00")-new Date("2026-01-01T12:00"))/864e5);
 
 /* ---------- plan ---------- */
-const MATCH={arith:"Arithmetic",read:"Reading",reason:"Problem solving",spell:"Spelling",gram:"Grammar",write:"Writing",g5:"Grammar 5",m5:"Maths 5",mock:"Test",tour:"Taster"};
+const MATCH={arith:"Arithmetic",read:"Reading",reason:"Problem solving",spell:"Spelling",gram:"Grammar",write:"Writing",g5:"Grammar 5",m5:"Maths 5",mock:"Test",tour:"Taster",seesaw:"Seesaw school work"};
 function weekCount(date){const dt=new Date(date+"T12:00");const mon=new Date(dt);mon.setDate(dt.getDate()-((dt.getDay()+6)%7));let n=0;for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);if(ST.days[localDate(x)])n++;}return n;}
 function planFor(date,catchup){
  const dow=new Date(date+"T12:00").getDay();
+ if(date>SEASON.end)return{kind:"over",title:"Season over",min:0,stages:[]};
+ if(date===SEASON.travel)return{kind:"travel",title:"Travel day",min:0,stages:[]};
  if(date===SEASON.prepDay&&!(ST.days[date]&&ST.days[date].kind==="mock"))return{kind:"prep",title:"Pre-season Training",min:20,stages:["g5","m5","tour"]};
  if(!ST.mock.base)return{kind:"mock",which:"base",title:"Kick-off Test",min:20,stages:["mock"]};
  if(date>=SEASON.finalFrom&&!ST.mock.final)return{kind:"mock",which:"final",title:"Final Test",min:20,stages:["mock"]};
+ if(date>=SEASON.campFrom&&date<=SEASON.campTo){const dw=new Date(date+"T12:00").getDay();
+  if(dw===6)return{kind:"camp",title:"Turkey Camp · Saturday",min:30,stages:["g5","m5","write"]};
+  if(dw===0)return{kind:"camp",title:"Turkey Camp · Sunday",min:20,stages:["g5","m5","read"]};
+  const CR=["reason","read","-","-","arith","gram","reason"];const j=Math.round((new Date(date+"T12:00")-new Date(SEASON.campFrom+"T12:00"))/864e5);
+  return{kind:"camp",title:"Turkey Camp",min:45,stages:["g5","m5","seesaw",CR[j%7]]};}
+ if(PAPER_DAYS.includes(date))return{kind:"rest",title:"Paper Day · Goal Matics",min:0,stages:[]};
  if(date>=SEASON.holFrom&&date<=SEASON.holTo){const i=Math.round((new Date(date+"T12:00")-new Date(SEASON.holFrom+"T12:00"))/864e5);
   const ROT=[["read","reason"],["arith","gram"],["reason","write"],["read","spell"],["arith","reason"],["gram","read"],["reason","arith"]];
-  return{kind:"holiday",title:"Winter Cup",min:30,stages:["g5","m5",...ROT[i%7]]};}
+  return{kind:"holiday",title:"Christmas Cup",min:30,stages:["g5","m5",...ROT[i%7]]};}
  if(dow===0)return catchup?{kind:"catchup",title:"Sunday Catch-up",min:20,stages:["g5","m5","reason"]}:{kind:"rest",title:"Rest day",min:0,stages:[]};
  const M={1:"arith",2:"read",3:"reason",4:"spell",5:"gram",6:"write"};
  return{kind:"school",title:MATCH[M[dow]]+" Day",min:dow===6?30:20,stages:["g5","m5",M[dow]]};}
@@ -427,7 +477,7 @@ const rRight=it=>{ST.rMiss=ST.rMiss.filter(x=>x!==it.id);};const rWrong=it=>{if(
 /* ---------- stages ---------- */
 const STAGE={
  g5(box){intro(box,"Warm-up 1 · 3 min","Grammar 5","<p class='lead'>Read the yellow rule box before you answer. Missed questions come back tomorrow.</p>","Start ›",()=>{
-  mcq(box,pickG([["det",2],["mod",1],["mc",1],[Math.random()<.5?"sec":"punc",1]]).map(gItem),{label:"Grammar 5",onRight:gRight,onWrong:gWrong},(ok)=>{const b=ok===5?10:0;L.pts+=b;stageDone("Grammar 5",ok,5,0);});});},
+  mcq(box,pickG([["det",2],["mod",1],["mc",1],[["sec","punc","tp","wf","wf"][Math.floor(Math.random()*5)],1]]).map(gItem),{label:"Grammar 5",onRight:gRight,onWrong:gWrong},(ok)=>{const b=ok===5?10:0;L.pts+=b;stageDone("Grammar 5",ok,5,0);});});},
  m5(box){intro(box,"Warm-up 2 · 4 min","Maths 5","<p class='lead'>Notebook open. Work it out on paper, then type the answer. One shot each.</p>","Start ›",()=>{
   typed(box,pickA(5,3),{label:"Maths 5",onRight:aRight,onWrong:aWrong},(ok)=>{const b=ok===5?10:0;L.pts+=b;stageDone("Maths 5",ok,5,0);});});},
  arith(box){intro(box,"Today's match · 12 min","Arithmetic","<p class='lead'>10 sums, arithmetic-paper style. <b>Box Rule:</b> working in the notebook, one clear answer typed.</p>","Kick off ›",()=>{
@@ -435,7 +485,7 @@ const STAGE={
  reason(box){intro(box,"Today's match · 12 min","Problem solving",`<div class="ex"><b>VAR routine:</b> <b>V</b>iew it twice · <b>A</b>sk what the question really wants · <b>R</b>un the plan: write each step as a sum, then check it makes sense.</div>`,"Kick off ›",()=>{
   typed(box,pickR(6),{label:"Problem solving",onRight:rRight,onWrong:rWrong},(ok)=>stageDone("Problem solving",ok,6,0));});},
  gram(box){intro(box,"Today's match · 10 min","Grammar","<p class='lead'>10 questions from every grammar topic. The ones you got wrong before come first.</p>","Kick off ›",()=>{
-  mcq(box,pickG([["det",2],["mod",2],["mc",2],["sec",2],["punc",2]]).sort(()=>Math.random()-.5).map(gItem),{label:"Grammar",onRight:gRight,onWrong:gWrong},(ok)=>stageDone("Grammar",ok,10,0));});},
+  mcq(box,pickG([["det",1],["mod",1],["mc",2],["sec",1],["punc",1],["tp",2],["wf",2]]).sort(()=>Math.random()-.5).map(gItem),{label:"Grammar",onRight:gRight,onWrong:gWrong},(ok)=>stageDone("Grammar",ok,10,0));});},
  read(box){const R0=READS[ST.prog.read%READS.length];
   const txt=`<div class="story"><div class="ep">${R0.kind}</div><h3>${R0.title}</h3>${R0.text.map(p=>`<p>${p}</p>`).join("")}</div>`;
   intro(box,"Today's match · 14 min",R0.title,`<p class='lead'>Read it carefully. Then read it again: questions come after.</p>${txt}`,"I've read it twice ›",()=>{
@@ -472,6 +522,14 @@ const STAGE={
    $("stop").onclick=()=>{clearInterval(T);$("after").style.display="block";$("stop").style.display="none";};
    $("ref").onchange=()=>box.querySelectorAll(".c").forEach(c=>{c.disabled=!$("ref").checked;if(!$("ref").checked)c.checked=false;});
    $("fin").onclick=()=>{const n=[...box.querySelectorAll(".c")].filter(c=>c.checked).length;const ref=$("ref").checked;ST.prog.write++;stageDone("Writing",n,W.check.length,n*10+(ref?30:0),{task:W.id,referee:ref});};});},
+ seesaw(box){box.innerHTML=`<div class="kicker">School work · about 25 min</div><h2>Seesaw: today's lessons</h2>
+  <p class="lead">You're in Turkey, but your class isn't stopping, and neither are you. Open <b>Seesaw</b> and do today's activities from your teacher, just like in class. Then come back here.</p>
+  <div class="ex">Take your time and do your best work: Baba sends it to your coach every evening.</div>
+  <div class="check"><label class="ref"><input type="checkbox" id="ref"> Referee has seen my Seesaw work (+20)</label>
+  <label><input type="checkbox" class="c" disabled> Maths activity done (+40)</label><label><input type="checkbox" class="c" disabled> English activity done (+40)</label><label><input type="checkbox" class="c" disabled> Any other activity done (+20)</label></div>
+  <button class="btn gold" id="fin" style="width:100%;max-width:none;margin-top:10px">Next ›</button>`;
+  $("ref").onchange=()=>box.querySelectorAll(".c").forEach(c=>{c.disabled=!$("ref").checked;if(!$("ref").checked)c.checked=false;});
+  $("fin").onclick=()=>{const c=[...box.querySelectorAll(".c")].map(x=>x.checked);const ref=$("ref").checked;const p=(c[0]?40:0)+(c[1]?40:0)+(c[2]?20:0)+(ref?20:0);stageDone("Seesaw",c.filter(Boolean).length,3,p,{maths:c[0],english:c[1],other:c[2],referee:ref});};},
  tour(box){intro(box,"Pre-season · 8 min","A taste of the new season",`<p class='lead'>From tomorrow every day has <b>one match</b> after the two warm-ups: arithmetic, reading, problem solving, spelling, grammar or writing. Today you try a little of two of them.</p><div class="ex">Every <b>300 points = 1 real Premier League card</b>. Today's points count too!</div>`,"Kick off ›",()=>{
   typed(box,pickR(3),{label:"Problem solving",onRight:rRight,onWrong:rWrong},(r)=>{
    mcq(box,pickG([["punc",2],["mc",1]]).map(gItem),{label:"Grammar",onRight:gRight,onWrong:gWrong},(g)=>stageDone("Taster",r+g,6,0));});});},
@@ -488,7 +546,9 @@ const STAGE={
 
 /* ---------- run ---------- */
 function run(){dots();setPts();const box=$("stage");
- if(PLAN.kind==="rest"){box.innerHTML=`<div class="hero"><img class="avatar" src="${AV}"><h2>Rest day</h2><p>Sunday is a rest day. Recharge for Monday!</p>${weekCount(TODAY)<6?`<p>You've played <b>${weekCount(TODAY)}</b> days this week. Play a <b>catch-up match</b> today to reach 6 and win this week's bonus card.</p><a class="btn gold" href="today.html?catchup=1" style="display:block;text-align:center;text-decoration:none;max-width:none">Play catch-up (20 min) ›</a>`:"<p>6 days played this week: bonus card won! 🃏</p>"}</div><a class="btn" href="index.html" style="display:block;text-align:center;text-decoration:none;max-width:none;margin-top:12px">Back to the club</a>`;return;}
+ if(PLAN.kind==="travel"){box.innerHTML=`<div class="hero"><img class="avatar" src="${AV}"><h2>✈️ Travel day</h2><p>Have a safe trip to Turkey! No match today. Turkey Camp starts tomorrow.</p></div><a class="btn" href="index.html" style="display:block;text-align:center;text-decoration:none;max-width:none;margin-top:12px">Back to the club</a>`;return;}
+ if(PLAN.kind==="over"){box.innerHTML=`<div class="hero"><img class="avatar" src="${AV}"><h2>🎁 Season over!</h2><p>December Season is finished. Your cards are waiting on Christmas Day. Rest week until the new year, then the SATs seasons begin.</p></div><a class="btn" href="index.html" style="display:block;text-align:center;text-decoration:none;max-width:none;margin-top:12px">Back to the club</a>`;return;}
+ if(PLAN.kind==="rest"){box.innerHTML=`<div class="hero"><img class="avatar" src="${AV}"><h2>Rest day</h2>${PAPER_DAYS.includes(TODAY)?"<p>Today is <b>Paper Day</b>: your full test is in Goal Matics. No Season match today.</p>":"<p>Sunday is a rest day. Recharge for Monday!</p>"}${!PAPER_DAYS.includes(TODAY)&&weekCount(TODAY)<6?`<p>You've played <b>${weekCount(TODAY)}</b> days this week. Play a <b>catch-up match</b> today to reach 6 and win this week's bonus card.</p><a class="btn gold" href="today.html?catchup=1" style="display:block;text-align:center;text-decoration:none;max-width:none">Play catch-up (20 min) ›</a>`:"<p>6 days played this week: bonus card won! 🃏</p>"}</div><a class="btn" href="index.html" style="display:block;text-align:center;text-decoration:none;max-width:none;margin-top:12px">Back to the club</a>`;return;}
  if(ST.days[TODAY]&&L.i===0)return finished(true);
  if(L.i>=L.stages.length)return finish();
  STAGE[L.stages[L.i]](box);}
